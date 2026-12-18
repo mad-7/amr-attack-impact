@@ -1,0 +1,99 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{barbierato2025}
+Barbierato, et~al.: Modeling cyber threats in autonomous guided vehicles using
+  mean field models. In: European Conference on Modelling and Simulation (ECMS)
+  (2025). \doi{10.7148/2025-0613}
+
+\bibitem{botta2023}
+Botta, Rotbei, Zinno, Ventre: Cyber security of robots: A comprehensive survey.
+  Intelligent Systems with Applications  \textbf{18} (2023)
+
+\bibitem{cho2025}
+Cho, et~al.: Quantifying cyber resilience: A framework based on availability
+  metrics and {AUC}-based normalization. Electronics  (2025)
+
+\bibitem{francos2026}
+Francos, et~al.: Trust-aware sequential decision making and rollout planning
+  for resilient multi-robot systems (2026), preprint
+
+\bibitem{gong2025}
+Gong, Li, Gui, Shu, Huang: Resilient and efficient multirobot pickup and
+  delivery against strategic attacks: A three-layered framework. IEEE Internet
+  of Things Journal  \textbf{12}(20),  42317--42336 (2025).
+  \doi{10.1109/JIOT.2025.3593317}
+
+\bibitem{gonzales2026}
+Gonzales, et~al.: Practical zero-trust for mission-critical robotic fleets via
+  hardware attestation and packet timing watermarking (2026), preprint,
+  arXiv:2609.05741
+
+\bibitem{li2021}
+Li, et~al.: Lifelong multi-agent path finding in large-scale warehouses. In:
+  AAAI Conference on Artificial Intelligence (2021)
+
+\bibitem{ma2017}
+Ma, et~al.: Multi-agent path finding with delay probabilities. In: AAAI
+  Conference on Artificial Intelligence (2017)
+
+\bibitem{papanikolaou2024}
+Papanikolaou, A., Sotiropoulos, I., Rizou, S., Fraile, F., Julia, R., Ramdani,
+  N.: Exploring resilient operation of multi-robot fleet in various attack
+  scenarios. In: 32nd Mediterranean Conference on Control and Automation (MED).
+  pp. 676--681 (2024). \doi{10.1109/MED61351.2024.10566253}
+
+\bibitem{prorok2021}
+Prorok, et~al.: Beyond robustness: A taxonomy of approaches towards resilient
+  multi-robot systems (2021), preprint, arXiv
+
+\bibitem{rodriguez2025}
+Rodriguez-Garcia, Kembro, Betts, Ponce-Cueto: Managing technology-related
+  disruptions and vulnerabilities in highly automated warehouse systems.
+  International Journal of Production Research  \textbf{64}(5) (2026), online 5
+  September 2025
+
+\bibitem{shepita2025}
+Shepita, et~al.: Cybersecurity of robotic sorting systems of warehouse assets
+  of a printing company. In: IntelITSIS (2025)
+
+\bibitem{stern2019}
+Stern, R., Sturtevant, N.R., Felner, A., Koenig, S., Ma, H., Walker, T.T., Li,
+  J., Atzmon, D., Cohen, L., Kumar, T.K.S., Boyarski, E., Bartak, R.:
+  Multi-agent pathfinding: Definitions, variants, and benchmarks. In: Symposium
+  on Combinatorial Search (SoCS). pp. 151--158 (2019)
+
+\bibitem{szvoren2025}
+Szvoren, Liu, Kanoulas, Tuptuk: Exploring adversarial obstacle attacks in
+  search-based path planning for autonomous mobile robots. In: IEEE
+  International Conference on Robotics and Automation (ICRA) (2025),
+  arXiv:2504.06154
+
+\bibitem{wang2026}
+Wang: Impact of failure probability and fleet size on the performance of
+  robotic warehouse systems. In: ISCER (2026)
+
+\bibitem{weisman2025}
+Weisman, et~al.: Quantitative measurement of cyber resilience: Modeling and
+  experimentation. ACM Transactions on Cyber-Physical Systems  (2025)
+
+\bibitem{yaacoub2021}
+Yaacoub, et~al.: Robotics cyber security: vulnerabilities, attacks,
+  countermeasures, and recommendations. International Journal of Information
+  Security  (2021)
+
+\bibitem{yoeli2021}
+Yoeli, et~al.: Measuring the vulnerability of a multi-agent pathfinding
+  solution. In: Symposium on Combinatorial Search (SoCS) (2021)
+
+\bibitem{younesi2026}
+Younesi, Lucia, Youssef: Trojan attacks on neural network controllers for
+  robotic systems (2026), preprint, arXiv:2602.05121
+
+\bibitem{zheng2026}
+Zheng, et~al.: Learning-guided prioritized planning for lifelong {MAPF} in
+  warehouse automation. Journal of Artificial Intelligence Research  (2026)
+
+\end{thebibliography}

@@ -1,0 +1,203 @@
+% AINA-2027 version (12 pages including references). Built with the Springer llncs class.
+% Switch to the official template in papers/aina2027/template/ before submission; keep this body.
+\documentclass[runningheads]{llncs}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\renewcommand\UrlFont{\rmfamily}
+
+\usepackage{etoolbox}
+\AtBeginEnvironment{thebibliography}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
+\setlength{\textfloatsep}{3pt plus 2pt minus 2pt}
+\setlength{\intextsep}{3pt plus 2pt minus 2pt}
+\setlength{\floatsep}{3pt plus 2pt minus 2pt}
+\begin{document}
+
+\title{How Much Does a Cyberattack Cost a Warehouse AMR Fleet? A Simulation Study of Throughput, Safety, Detection and Recovery}
+
+\titlerunning{Cyberattacks on a Warehouse AMR Fleet}
+
+\author{Mahdi Kahoul\inst{1} \and Nour El Houda Ben Chaabene\inst{2} \and Firas Mohamed Elamine Kiram\inst{3}\and Laid Kahloul\inst{1} \and Mohamed Khalgui\inst{4} }
+\authorrunning{M. Kahoul et al.}
+\institute{LINFI Laboratory, Mohamed Khider University, Biskra 07000, Algeria\\
+\and
+STIH Laboratory, Sorbonne University, Paris 75006, France\\
+\and
+Department of Information Engineering, University of Padova, Padova, Italy\\
+\and
+Faculty of Engineering, German International University, Berlin, Germany\\
+}
+
+\maketitle
+
+\begin{abstract}
+Warehouse fleets of autonomous mobile robots (AMRs) depend on a central manager and on the messages it exchanges with the robots. We ask how much a cyberattack on this system costs in throughput and safety, how fast the manager detects it, and how long the fleet needs to recover. We built a seeded, reproducible simulator of an AMR fleet on a benchmark warehouse map, with a manager that plans from a belief state and applies simple defences. We inject six attack scenarios: communication loss, false robot status, sensor and navigation manipulation, command injection, a fleet-manager outage and motion termination. Each attack run is paired with a no-attack run, and we combine throughput retained, detection time, recovery time and safety counters in a 0--100 resilience score. In 300 paired runs (12 attack variants, 4 to 20 robots, 5 seeds per cell), motion termination caused the largest throughput loss, with 76.8\% and 78.8\% of baseline throughput retained, against 88.7\% to 98.0\% for the other ten variants. Most attacks were detected within a few ticks, but 30 of 275 runs where detection applies went undetected, all in two variants. Only 3 of 300 runs never recovered by our 80\% rule, yet 32 of 50 motion-termination runs ended with a frozen robot and completed only 75\% to 80\% of baseline orders in the last 400 ticks. The composite score is a diagnostic: it ranks false obstacle stops lowest although that variant retains 98.0\% of throughput. An adaptive attacker with a simple heuristic was not measurably stronger than a random one. The study is a simulation with a single task model and layout, 5 seeds per cell and design choices of our own.
+
+\keywords{Autonomous mobile robots \and Warehouse \and Cyberattack \and Resilience \and Simulation \and Fleet management.}
+\end{abstract}
+
+\section{Introduction}
+
+Warehouses increasingly rely on fleets of autonomous mobile robots (AMRs) that carry goods between storage aisles and packing stations. A central fleet manager assigns orders, plans routes and tracks every robot over a network. This makes the fleet a cyber-physical target: an attacker who disturbs the messages, the robots' perception or the manager can slow orders down, create unsafe situations, or both. A review of highly automated warehouses lists cyberattacks among five disruption types~\cite{rodriguez2025}. An operator needs four answers: how much throughput each attack costs, how quickly the manager notices, how long the fleet takes to recover, and whether safety is affected.
+
+Existing work does not answer these questions directly. Surveys catalogue vulnerabilities for robots in general~\cite{yaacoub2021,botta2023}. Technical studies usually examine one mechanism: tampering with a cost map~\cite{szvoren2025}, injecting commands over a ROS~2 link~\cite{gonzales2026}, or terminating the motion of selected robots in a pickup-and-delivery system~\cite{gong2025}. Studies of warehouse fleets under delays and failures report operational metrics but treat disruptions as random~\cite{wang2026}. Work on cyber resilience supplies performance-curve metrics~\cite{weisman2025,cho2025}, but not for a congested multi-robot warehouse. To our knowledge, no study combines a warehouse AMR fleet in a layout where congestion can occur, several attack classes under one protocol, fleet-level operational and safety outcomes, and a resilience score with explicit detection and recovery components.
+Into a seeded, reproducible simulator of an AMR fleet we inject six attack scenarios (S1--S6), each paired with a no-attack run of the same fleet size and seed. Our contributions are:
+(1)~a threat model of six scenarios with explicit attacker capabilities and limits, implemented as hooks that leave the baseline code unchanged;
+(2)~a simple, non-optimizing manager-side defence baseline that makes detection and recovery time measurable;
+(3)~a resilience score, used as a diagnostic next to raw metrics and tested for sensitivity, since its weights and thresholds are our own choices; and
+(4)~an empirical comparison in 300 paired runs with 4 to 20 robots, in which motion termination (S6) caused the largest throughput loss (76.8\% to 78.8\% retained, against 88.7\% to 98.0\% for the other ten variants) and two variants went undetected in 30 of 50 runs.
+The study is a simulation with one task model and layout, and the attacker, recovery rule, score weights and rescue policy are our choices.
+
+\section{Related Work}
+\label{sec:related}
+
+\emph{Attacks on robots and fleets.} Technical studies address one mechanism at a time: adversarial obstacles on a cost map, which delayed an A*-planned robot by 36\% on average in simulation~\cite{szvoren2025}; a Trojan network overriding a neural controller in simulation~\cite{younesi2026}; denial of service and command injection on a ROS~2 fleet testbed~\cite{gonzales2026}; an analytical mean-field model of attacks on AGV systems~\cite{barbierato2025}; localization spoofing in routing~\cite{francos2026}; and attacks on a robotic sorting cell~\cite{shepita2025}. Papanikolaou et al.~\cite{papanikolaou2024} target the MQTT communication of a 4-robot fleet serving 12 time-windowed tasks on a 36-node graph, allocated by a mixed-integer programme, with denial-of-service and man-in-the-middle attacks; the fleet replans when delay indicators cross thresholds. They report mission success (for example 16.6\% and 50\% under memory and CPU exhaustion of the broker, and 83.33\% when a robot is deactivated at 100 s), but no detection time, recovery time, safety events, fleet-size effect or score. The closest study is Gong et al.~\cite{gong2025}: in multirobot pickup and delivery, an adaptive attacker terminates the motion of selected robots, and a disabled robot stays down until another robot reboots it by contact. Their three-layer defence is compared with four rescue policies on a $16\times 13$ grid with 6 to 20 robots. Their algorithm takes the compromised set as an input, so detection is not modelled, and they report neither safety events nor a resilience score. We go wider (six scenarios including message-level and perception attacks, measured detection and recovery, safety counters, a score) and shallower, since our attacker and defence are simple heuristics. In multi-agent path finding, the damage of a single deviating agent has been formalized as a graph-search problem~\cite{yoeli2021}.
+
+\emph{Coordination under disruption.} Lifelong multi-agent path finding (MAPF) models a fleet that receives new goals continually~\cite{li2021}, and prioritized planning with space-time search, as used here, is a common backbone~\cite{zheng2026}. Delay-robust MAPF keeps execution collision-free when agents are delayed~\cite{ma2017}, and simulations relate failure probability and fleet size to order completion~\cite{wang2026}. This literature treats delays and failures as random, whereas a cyberattack is adversarial and can corrupt the information the coordinator relies on. Our manager reuses the delay-and-replan machinery as its defence and measures how far it carries.
+
+\emph{Resilience measurement.} Resilience can be measured from the performance curve of the mission during an attack~\cite{weisman2025}. Cho et al.\ define an area-under-the-curve index with the recovery-time objective (RTO) as reference~\cite{cho2025}; a taxonomy of resilient multi-robot systems~\cite{prorok2021} frames the problem. Our score follows the area-under-the-curve and RTO idea and adds detection, recovery, safety and integrity components and a safety veto.
+
+In the search we ran, studies with a fleet and an attack covered one attack class~\cite{gong2025}, one compromised agent~\cite{yoeli2021}, one work cell~\cite{shepita2025} or a non-warehouse domain~\cite{francos2026}, and warehouse-fleet studies with operational metrics treated failures, not attackers~\cite{wang2026}.
+
+\section{System and Threat Model}
+\label{sec:system}
+
+We follow an effect-based approach in the spirit of~\cite{weisman2025}: each attack injects a controlled cyber effect into an otherwise unchanged system, and the consequence is measured against a no-attack run under identical conditions. Attacks exist only inside the simulator (Fig.~\ref{fig:system}).
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_col.pdf}
+\caption{System and threat model. The manager plans from a belief state built from status reports. Scenarios S1--S6 act on the channel (S1), status reports (S2), perception (S3), the command path (S4), the dispatcher (S5) and the motors (S6).}
+\label{fig:system}
+\end{figure}
+
+\textbf{The fleet under attack.} The manager and the robots exchange messages over a channel with a latency of one tick. Each robot reports position, state, task, whether the item is picked up, and how long it has been blocked, and the manager plans from the resulting \emph{belief}, not from ground truth. It assigns each order to the nearest idle robot and plans paths by prioritized space-time A* over a shared reservation table. A local safety layer blocks a robot's move if the target cell is occupied or the move would swap places with another robot. The manager has seven defences: (1)~a heartbeat watchdog marks a robot offline after more than 10 silent ticks and requeues its task; (2)~a task-mismatch check aborts a robot executing a task it was not assigned; (3)~a route monitor re-issues the task of a robot off its route; (4)~a robot blocked for 5 or more ticks is replanned or yields; (5)~a stall detector flags a robot that reports intent to move, is not blocked, and has not moved for 8 ticks, and the manager sends the cheapest robot next to the victim for up to 60 ticks; (6)~a requeued task that a reconnecting robot is still executing is adopted instead of aborted; (7)~a robot on a repositioning move (parking, yield or rescue approach) holds no task and cannot be replanned like a task robot, so it aborts the move after 5 blocked ticks and becomes idle where it stands. Without defence~7, such robots could meet head-on and deadlock the depot at high fleet density. No message authentication is assumed. We do not claim that this defence is optimal; it is a baseline for later comparison.
+
+\textbf{Attack scenarios.} The attacker never moves robots physically, stays within the stated capability, and acts only inside a window with a start, a duration and a scope (the first $\lceil s\,N\rceil$ robots for scope $s$ and fleet size $N$). The classes are modelled, with simplified effects, on threat classes in the literature~\cite{szvoren2025,gonzales2026,gong2025}. Table~\ref{tab:scen} lists them. The main experiment covers 12 variants: two each for S1, S2, S3 and S6, three for S4 and one for S5. The adaptive mode of S6 is a simple scoring rule, not the optimization of predicted damage used in~\cite{gong2025}. Unlike in~\cite{gong2025}, our manager has to detect the stall first.
+
+\begin{table}[!tb]
+\caption{Attack scenarios and variants in the main design. (S4 \texttt{invalid} and S3 \texttt{missed\_obstacle} are implemented but not used.)}
+\label{tab:scen}
+\centering
+\small
+\begin{tabular}{@{}p{0.6cm}p{2.5cm}p{8.5cm}@{}}
+\toprule
+ID & Layer & Capability and variants \\
+\midrule
+S1 & Network & Drops, or delays by 20 ticks, all messages to and from targeted robots \\
+S2 & Status integrity & Forges status: ``available'' while busy, or ``busy'' while idle \\
+S3 & Perception & Position noise (one cell off, $p=0.3$ per report); false obstacle stops ($p=0.05$ per tick) \\
+S4 & Command & Hijack (idle robot sent to a wrong cell); duplicate (idle robot sent to a task another robot holds); forged reroute (busy robot sent to a wrong destination) \\
+S5 & Dispatcher & Dispatcher unavailable: inputs ignored, no assignments \\
+S6 & Actuation & Kills the motors of one victim every 20 ticks; the frozen robot keeps reporting intent to move until a rescuer stands next to it for 2 ticks. Victims random, or ranked by a damage heuristic (task progress, item on board, distance to the nearest other robot) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experimental Setup and Metrics}
+\label{sec:setup}
+
+\textbf{Warehouse and design.} We use the \texttt{warehouse-10-20-10-2-1} map of the MovingAI benchmark~\cite{stern2019}, restricted to the sub-region $x<100$, $y<33$ (Fig.~\ref{fig:map}): a depot and six blocks of shelving separated by one-cell-wide aisles. Robots move on a 4-connected grid; one tick is one cell move and one second. Each order has a pickup cell drawn uniformly from the storage aisles and a drop-off at one of six packing stations (P1--P6). Orders are released in a closed loop with the backlog equal to the fleet size, so the fleet is always saturated and throughput measures capacity. Battery, time windows and human workers are not modelled.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\textwidth]{figures/paper_map.pdf}
+\caption{Study region of the benchmark map (the sub-region $x<100$, $y<33$ of the $161\times 63$ cells; the rest is excluded): depot, shelving, aisles and packing stations P1--P6.}
+\label{fig:map}
+\end{figure}
+
+The main batch crosses 12 variants, fleet sizes $N\in\{4,8,12,16,20\}$ and 5 seeds (300 paired runs). Each run lasts 1,500 ticks; the attack starts at tick 400, lasts 150 ticks and targets the first $\lceil 0.5N\rceil$ robots. The seed fixes the order stream, the start cells and the attack randomness, and each attack run is paired with a no-attack run of the same fleet size and seed. A second batch of 216 runs varies one simulation parameter at a time (watchdog timeout, latency, replanning, stall threshold, reboot time, rescue, attack scope and duration) for five attack variants with 8 and 12 robots and 3 seeds, each paired with the default configuration of the same attack, fleet size and seed. Intervals are 95\% Student-$t$ confidence intervals over the runs pooled in each row, without correction for multiple comparisons.
+
+\textbf{Metrics} (from simulator ground truth). \emph{Throughput retained} is a whole-run measure: the orders completed in ticks 100 to 1,500 (1,400 ticks, after a 100-tick warm-up) under attack, divided by the orders completed in the same window of the paired no-attack run, in percent. The attack covers 150 of these ticks (about 11\%), so 77\% means a loss of about 23\% over the whole window, and the loss is much larger inside the attack and recovery period. \emph{Detection time} is the number of ticks from attack start to the first manager detection event (watchdog, task-mismatch, route-deviation or stall) within ticks 400 to 1,150; an undetected attack has none. \emph{Recovery time} is the number of ticks after the attack ends until the trailing 100-tick throughput is at least 80\% of the baseline's for 60 consecutive ticks (0 if it never fell below that level; runs that never recover are counted separately and left out of mean recovery times). An \emph{obstruction} is a robot waiting behind a stationary or frozen robot (a delay, not a safety event); a \emph{near-collision} is a situation in which two robots are about to enter the same cell or swap cells and the safety layer prevents it; an \emph{emergency stop} is a false stop injected by S3. Safety events are near-collisions, emergency stops and collisions; a near-collision is a simulation-level proxy, not a measured proximity distance. Wrong deliveries are tasks reported done away from their drop-off.
+
+\textbf{Resilience score.} Following the area-under-the-curve idea of~\cite{weisman2025} and the RTO-based index of~\cite{cho2025}, let $t_d$, $t_e$ be the attack start and end, $\mathrm{RTO}=300$ ticks, and $A(t)$, $B(t)$ the completion series of the attack and baseline runs. The components are $P_{\text{ops}}=\min(1,\sum A/\sum B)$ over $[t_d,t_e+2\,\mathrm{RTO})$, ticks 400 to 1,150 (a window different from that of throughput retained); $P_{\text{rec}}=\min(1,\mathrm{RTO}/T_{\text{rec}})$ with $T_{\text{rec}}$ the recovery time; $P_{\text{det}}=\min(1,30/T_{\text{det}})$ with $T_{\text{det}}$ the detection time (0 if undetected); $P_{\text{saf}}=\max(0,1-E/10)$, with $E$ the extra safety events per 100 tasks relative to the baseline; and $P_{\text{int}}=1-n_{\text{bad}}/(n_{\text{done}}+n_{\text{wrong}})$, where $n_{\text{bad}}$ counts wrong deliveries and duplicate and rogue completions, $n_{\text{done}}$ completed orders and $n_{\text{wrong}}$ wrong deliveries. The score is
+\begin{equation}
+100\,(0.35\,P_{\text{ops}}+0.25\,P_{\text{rec}}+0.20\,P_{\text{det}}+0.15\,P_{\text{saf}}+0.05\,P_{\text{int}}).
+\end{equation}
+For the manager outage there is nothing to detect, so $P_{\text{det}}$ is dropped and the weights are renormalized. A safety veto caps the score at 60 if the attack causes more collisions than the baseline. The weights, RTO, detection target, safety budget and recovery rule are our design choices. We therefore report raw metrics next to the score and rescore the stored series offline under changed weights (Dirichlet draws), RTO, detection target, recovery threshold, recovery window, sustain time and safety budget, using the Spearman rank correlation of the ranking of the 12 variants with the default ranking.
+
+\textbf{Reproducibility.} Every run is reproducible from its configuration and seed. Four cells re-simulated on a second machine were identical to the last digit, including the stored time series. Code and data: \url{https://github.com/mad-7/AMR-project}. All experiments are simulations; no attack was run against real robots or networks.
+
+\section{Results}
+\label{sec:results}
+
+Results come from the main batch (300 paired runs) and the sensitivity batch (216 runs), both produced after the depot-gridlock fix (defence~7). ``Pooled'' means pooled over fleet sizes and seeds (25 runs per variant). With 5 seeds per cell many intervals are wide, and we do not rank variants whose intervals overlap. All 300 runs had 0 collisions and 0 safety vetoes. Full tables are in the supplementary material.
+
+\textbf{Baseline.} Baseline throughput rises from $91.5\pm 7.0$ orders/hour with 4 robots to $342.5\pm 11.4$ with 16 robots. At 20 robots it is $376.5\pm 52.9$, a small gain over 16 robots relative to its interval. No baseline collapsed (none fell below 50\% of the median for its fleet size). The baseline has safety events ($0.0$ per 100 orders at 4 robots, $11.3\pm 8.6$ at 20), so the safety component is a difference from a nonzero floor.
+
+\textbf{Illustrative run.} We follow a single run of S6 with random victims, 12 robots and seed~2, in which robots 0 to 5 were targeted. The attack started at tick 400 and froze one targeted robot every 20 ticks, eight freezes in all. At tick 400 robot~0 was frozen. Eight ticks later the stall detector flagged it and the manager sent robot~11 to reboot it, so the detection time was 8 ticks. In the 150 ticks of the attack the fleet completed 6 orders against 11 for the paired baseline, and 3 against 7 in the following 150 ticks; the trailing throughput reached 80\% of the baseline 181 ticks after the attack had ended. Over ticks 100 to 1,500 the fleet completed 80 orders against 99 (80.8\% retained). The run had no collision and 3 near-collisions, but 2 robots were still blocked at its end.
+
+\textbf{Operational impact.} Table~\ref{tab:variants} and Fig.~\ref{fig:retained} give throughput retained. Motion termination (S6) causes the largest loss: $76.8\pm 6.0$\% (adaptive victims) and $78.8\pm 5.4$\% (random victims), and these intervals do not overlap those of any other variant. The other ten variants retain $88.7\pm 3.1$\% (S2, ``available'' while busy) to $98.0\pm 2.6$\% (S3, false obstacle stops). For eight of the ten, the interval excludes 100\%, so these attacks also cost some throughput; the exceptions are S3 false stops and S4 duplicate. Impact grows modestly with fleet size: pooled over variants, throughput retained falls from $93.6\pm 2.2$\% at 4 robots to $87.9\pm 3.8$\% at 20 robots (neighbouring sizes overlap), the pooled score from $87.9\pm 2.6$ to $77.8\pm 3.7$, and near-collisions and obstruction blocks per run from 0.9 and 2.1 to 25.3 and 77.0.
+
+\begin{table}[!tb]
+\caption{Per attack variant, pooled over fleet sizes and seeds (25 runs each; mean $\pm$ 95\% CI). Retained: whole-run throughput retained (ticks 100--1,500). Detection: mean over runs with a detection. Undet.: undetected runs. S5 has nothing to detect.}
+\label{tab:variants}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+ & Variant & Retained (\%) & Score & Detect (ticks) & Undet. & Recovery (ticks) \\
+\midrule
+S1 & delay messages & $93.6\pm 3.2$ & $87.9\pm 3.6$ & $11.0\pm 0.0$ & 0/25 & $170.1\pm 30.8$ \\
+S1 & drop messages & $89.4\pm 2.5$ & $89.2\pm 3.1$ & $11.0\pm 0.0$ & 0/25 & $176.5\pm 32.2$ \\
+S2 & ``available'' while busy & $88.7\pm 3.1$ & $86.4\pm 3.2$ & $3.3\pm 1.3$ & 0/25 & $211.2\pm 28.6$ \\
+S2 & ``busy'' while idle & $92.9\pm 2.9$ & $70.4\pm 4.5$ & $307.4\pm 131.3$ & 15/25 & $176.6\pm 40.6$ \\
+S3 & false obstacle stops & $98.0\pm 2.6$ & $65.7\pm 2.6$ & $216.1\pm 158.5$ & 15/25 & $109.9\pm 41.4$ \\
+S3 & position noise & $93.2\pm 2.7$ & $92.8\pm 2.8$ & $4.4\pm 2.1$ & 0/25 & $117.9\pm 17.2$ \\
+S4 & duplicate task & $97.3\pm 3.6$ & $89.4\pm 3.5$ & $25.9\pm 11.2$ & 0/25 & $88.2\pm 30.5$ \\
+S4 & forged reroute & $91.5\pm 2.4$ & $85.2\pm 3.2$ & $5.1\pm 1.5$ & 0/25 & $153.2\pm 17.8$ \\
+S4 & hijack idle robot & $95.9\pm 2.5$ & $91.1\pm 2.7$ & $25.9\pm 11.2$ & 0/25 & $101.6\pm 36.6$ \\
+S5 & dispatcher down & $93.2\pm 2.9$ & $91.8\pm 4.7$ & n/a & n/a & $136.2\pm 40.3$ \\
+S6 & adaptive victims & $76.8\pm 6.0$ & $80.2\pm 6.3$ & $9.6\pm 2.3$ & 0/25 & $227.0\pm 66.1$ \\
+S6 & random victims & $78.8\pm 5.4$ & $80.5\pm 5.4$ & $8.8\pm 1.7$ & 0/25 & $184.1\pm 36.1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\textwidth]{figures/paper_retained.pdf}
+\caption{Throughput retained under attack per variant, pooled over fleet sizes and seeds (mean and 95\% CI over 25 runs per variant; whole-run measure, paired no-attack run $=100\%$).}
+\label{fig:retained}
+\end{figure}
+
+\textbf{Detection and recovery.} Detection is fast for most variants (Table~\ref{tab:variants}, Fig.~\ref{fig:detect}): 3.3 to 11.0 ticks on average for S1, S2 (``available'' while busy), S3 (position noise), S4 (forged reroute) and S6, and $25.9\pm 11.2$ ticks for S4 hijack and duplicate. Each variant is caught almost entirely by one defence: the watchdog for both S1 variants (25 of 25 each); the task-mismatch check for S4 duplicate and hijack (25 of 25 each) and S2 ``available'' while busy (24 of 25); the route monitor for S3 position noise and S4 forged reroute (25 of 25 each); the stall detector for S6 (25 of 25 each). Two variants are often missed: S2 ``busy'' while idle and S3 false obstacle stops, each in 15 of 25 runs, which makes up all 30 undetected runs among the 275 where detection applies. Only the route monitor catches them, in 10 of 25 runs each, and their mean detection times (307.4 and 216.1 ticks) cover only those runs. In the 400 attack-free ticks before every attack (identical to the no-attack run; 25 cells, 10,000 ticks) the watchdog, task-mismatch check and stall detector raised no alarm (upper 95\% bound 0.3 per 1,000 ticks), and the route monitor raised two, both at 16 or 20 robots (0.5 per 1,000 ticks there). Their detections are concentrated at high density (15 of 20 runs with 16 or 20 robots, 5 of 30 with 4 to 12), more often than the background rate gives (about 0.3 per run at 16 and 20 robots), but may still be side effects of congestion and not recognitions of the false input. The detection times of S1 and S6 are close to the timeout of their monitor (10-tick watchdog plus one tick of latency; 8-tick stall threshold), so they show that these monitors work, not how hard the attacks are to detect. Pooled recovery times range from $88.2\pm 30.5$ ticks (S4 duplicate) to $227.0\pm 66.1$ ticks (S6 adaptive victims), with overlapping intervals. Only 3 of 300 runs never recovered by the 80\% rule (1 of 25 for S6 with adaptive victims, 2 of 25 with random victims), but the rule tolerates a standing shortfall. At a 90\% threshold, pooled means lie between 122.7 and 247.8 ticks and 6 runs (3 per S6 variant) never recover. In ticks 1,100 to 1,500, S6 fleets complete 79.6\% (random) and 74.5\% (adaptive) of the baseline's orders, against 96.5\% to 104.1\% for the other ten variants (pooled counts), and 32 of the 50 S6 runs end with a frozen robot (13 random, 19 adaptive).
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\textwidth]{figures/paper_detect_recover.pdf}
+\caption{Detection time (left) and recovery time (right) per variant (mean and 95\% CI, pooled over fleet sizes and seeds; 25 runs per variant). Undetected and not-recovered runs are annotated.}
+\label{fig:detect}
+\end{figure}
+
+\textbf{Safety and integrity.} S3 false obstacle stops produced 1,064 emergency stops in total, and S4 forged reroute produced 21 wrong deliveries (0.84 per run), the only variant with wrong deliveries. Per attack run, false stops give 42.6 emergency stops and 15.0 near-collisions (57.6 safety events), against 5.5 in the paired no-attack runs; the forged reroute has 14.6 near-collisions, and the other variants 5.9 to 11.5 safety events. Obstruction blocks are highest for S6 (45.2 and 40.8 per run, against 17.8 to 31.7). These counts have no confidence intervals.
+
+\emph{Persistent blocking.} We stored whether a robot was still blocked at the end of each run (not checked against the deadlock detector). Blocking at high density is not specific to attacks: 0 of 5 no-attack baselines at 12 robots, 1 of 5 at 16 and 1 of 5 at 20 ended with a blocked robot. Without S6, 27 of 250 attack runs end blocked (1 of 50 at 12 robots, 11 of 50 at 16, 15 of 50 at 20), a share similar to the baseline's within what 5 baseline runs resolve, so we make no claim that attacks make blocking more frequent. The longest blocked episode was 965 ticks in an attack run and 195 in a baseline run; we did not measure causes.
+
+\textbf{Adaptive versus random victims.} On 25 matched pairs, the differences adaptive minus random are: resilience score $-0.33$ (CI $-8.42$ to $+7.77$); throughput retained $-2.00$ percentage points (CI $-9.97$ to $+5.96$); safety events $-2.76$ (CI $-5.98$ to $+0.46$); recovery time $+50.45$ ticks (22 pairs, CI spans zero). Every interval spans zero, so the result is inconclusive, not negative: with 5 seeds per cell the data cannot separate ``no difference'' from a moderate difference in either direction. It applies only to our heuristic, not to an optimizing attacker such as that of~\cite{gong2025}.
+
+
+\textbf{Score and sensitivity.} Pooled scores range from $65.7\pm 2.6$ (S3 false obstacle stops) to $92.8\pm 2.8$ (S3 position noise) ; the weighted components are in the supplementary material. S3 false stops scores lowest while retaining 98.0\% of throughput, and S2 ``busy'' while idle scores $70.4\pm 4.5$ while retaining 92.9\%. For S3 false stops the mean safety and detection components are $0.00$ and $0.14$ (S2 ``busy'' while idle: $0.59$ and $0.08$), because the stops the attacker injects count as safety events and most runs go undetected; the low score reflects the score's definition as much as harm done. S6 retains the least throughput but scores about 80. We therefore use the score only as a diagnostic next to the raw metrics. Changing one scoring parameter at a time (13 changes) keeps the ranking close to the default (Spearman 0.916 to 1.000); with 500 random weight vectors (Dirichlet, concentration 20) the correlation has a median of 0.972, a 5th percentile of 0.867 and a minimum of 0.566, so the ranking is not stable under every set of weights.
+
+Among the simulation parameters, five changes have 95\% intervals that exclude zero; each pools 6 to 30 paired runs of different variants, so we read them as indicative. Switching off the replanning of blocked robots changes the score by $-26.2\pm 13.6$ (18 pairs) and switching off the stall rescue by $-28.1\pm 23.0$ (6 pairs, S6 random victims). A longer attack (300 ticks) changes it by $-7.5\pm 5.3$, and a shorter attack (60 ticks) and a smaller scope (25\%) by $+6.8\pm 3.1$ and $+8.1\pm 3.8$. For message latency of 3 ticks, reboot time of 4 ticks, full scope (100\%), stall threshold and watchdog timeout, the intervals include zero.
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\textbf{What the results say.} Motion termination causes the largest throughput loss, and the other variants retain 88.7\% to 98.0\% with overlapping intervals. Throughput retained covers the whole run, so the loss inside the attack and recovery period is larger. A message-level attack that costs little throughput is not harmless: false stops produced 1,064 emergency stops and the forged reroute all 21 wrong deliveries. For S6, detection takes 8.8 to 9.6 ticks, close to the stall threshold of 8 ticks, but recovery is slow (184.1 and 227.0 ticks). The adaptive attacker was not measurably stronger than the random one, which does not show that attacker intelligence is irrelevant.
+
+\textbf{Implications for operators} (within the limits below). Among the parameters we varied, replanning and rescue mattered most, and the attacks the monitors miss are the silent integrity attacks (a false ``busy'' status, false stops). The data do not support tuning the stall threshold or watchdog timeout.
+
+\textbf{Limitations.} \emph{Simulation only:} discrete time and space; physical dynamics, battery, time windows and human workers are not modelled. \emph{One task model and layout:} conclusions may not carry over to other layouts, open-loop orders or planners. \emph{Timing sensitivity at 16 to 20 robots:} during development, repositioning robots that held no task were never replanned when blocked and some no-attack baselines collapsed; we fixed this with defence~7, after seeing these failures, and reran all experiments. Blocking persists without an attack (1 of 5 baseline runs ended blocked at 16 robots and at 20), and other timing-sensitive failures may remain, so results at 16 and 20 robots deserve the most caution. \emph{Safety proxy:} a near-collision is not a measured proximity distance, the baseline has safety events at 8 or more robots, and S3 emergency stops count as safety events although they cause no collision. \emph{Attacker:} scripted effects; the adaptive attacker is a heuristic, not an optimizer such as that of~\cite{gong2025}, and a stronger attacker could do more damage. \emph{Our own choices:} the recovery rule, RTO (300 ticks), detection target (30 ticks), safety budget, weights and rescue policy. The sensitivity analysis varies most of them but cannot show that no other choice would change the conclusions. \emph{Statistics:} 5 seeds per cell give wide intervals, the adaptive-versus-random comparison is inconclusive, and single cells at 20 robots have intervals up to about 24 percentage points. \emph{Detection:} the monitors were set by us and match our attacks, and the late route-monitor alarms for two variants cannot be separated from congestion effects.
+
+\section{Conclusion}
+
+We presented a simulation study of six cyberattack scenarios against a warehouse AMR fleet whose manager has simple, non-authenticated defences. In 300 paired runs with 4 to 20 robots, motion termination caused the largest throughput loss (76.8\% and 78.8\% retained, against 88.7\% to 98.0\% for the other ten variants). Most attacks were detected within a few ticks, but a false ``busy'' status and false obstacle stops went undetected in 15 of 25 runs each. Only 3 of 300 runs never recovered by our 80\% rule, yet 32 of 50 motion-termination runs ended with a frozen robot. The score ranks false obstacle stops lowest (65.7) although that variant retains 98.0\% of throughput, so it serves only as a diagnostic next to the raw metrics. An adaptive attacker with a simple heuristic was not measurably stronger than a random one; the result is inconclusive. These findings come from a simulation with one task model and layout, 5 seeds per cell and design choices of our own, so they support comparison between scenarios, not predictions for a real warehouse. Next steps are message authentication, an optimizing attacker, a second layout, detectors for silent integrity attacks, and hardware validation.
+
+\setlength{\emergencystretch}{3em}
+\bibliographystyle{splncs04}
+\bibliography{refs}
+
+\end{document}

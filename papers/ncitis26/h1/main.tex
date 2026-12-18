@@ -1,0 +1,98 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% LaTeX Template
+% Version 2.0 (February 7, 2023)
+%
+% This template originates from:
+% https://www.LaTeXTemplates.com
+%
+% Author:
+% Vel (vel@latextemplates.com)
+%
+% License:
+% CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+%
+% NOTE: The bibliography needs to be compiled using the biber engine.
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES AND OTHER DOCUMENT CONFIGURATIONS
+%----------------------------------------------------------------------------------------
+
+\documentclass[
+	a4paper,
+	10pt,
+	% unnumberedsections,
+	twoside,
+	onecolumn, % Add this line
+]{LTJournalArticle}
+\usepackage{orcidlink}
+\usepackage{hyperref}
+\addbibresource{refs.bib} % BibLaTeX bibliography file
+
+\newcommand{\shorttitle}{Cyberattack cost for warehouse AMR fleets}
+
+% Set up the page style with fancyhdr
+\pagestyle{fancy}
+
+% Set the footer with page number and shortened title
+\fancyfoot[L]{\small\shorttitle}
+\fancyfoot[C]{}
+\fancyfoot[R]{\small\thepage}
+
+\setcounter{page}{1} % The page number of the first page, set this to a higher number if the article is to be part of an issue or larger work
+
+%----------------------------------------------------------------------------------------
+%	TITLE SECTION
+%----------------------------------------------------------------------------------------
+
+\renewcommand*{\bibfont}{\footnotesize}\setlength{\bibitemsep}{0pt}
+\title{\vspace{-1cm}\large How Much Does a Cyberattack Cost a Warehouse Robot Fleet?\\ A Simulation Study of Throughput, Detection and Recovery}
+\author{Mahdi Kahoul\textsuperscript{1}, Nour El Houda Ben Chaabene\textsuperscript{2}, Firas Mohamed Elamine Kiram\textsuperscript{3},\\ Laid Kahloul\textsuperscript{1}, Mohamed Khalgui\textsuperscript{4}}
+\date{\footnotesize\textsuperscript{\textbf{1}}LINFI Laboratory, Mohamed Khider University, Biskra, Algeria; \textsuperscript{\textbf{2}}STIH Laboratory, Sorbonne University, Paris, France; \textsuperscript{\textbf{3}}Department of Information Engineering, University of Padova, Italy; \textsuperscript{\textbf{4}}Faculty of Engineering, German International University, Berlin, Germany\\
+\textbf{* Corresponding author:} \href{mailto:CORRESPONDING@EMAIL}{CORRESPONDING@EMAIL}}
+\renewcommand{\maketitlehookd}{%
+\begin{abstract}
+Warehouse fleets of autonomous mobile robots (AMRs) depend on a central manager and its messages. In a seeded simulator we measure what six classes of cyberattack cost a fleet in throughput and safety, how fast the manager detects them, and how long the fleet needs to recover. Motion termination caused the largest throughput loss, and two variants went undetected in 30 of 50 runs. The results support comparing scenarios, not predicting a real warehouse.
+\end{abstract}
+\keywords{autonomous mobile robots, cyberattack, resilience, fleet management, simulation}
+}
+\begin{document}
+\maketitle
+\section{Introduction}
+Warehouses use fleets of AMRs that a central fleet manager directs over a network. The fleet is therefore a cyber-physical target: attacks on messages, perception or the manager can slow orders down or create unsafe situations. An operator needs to know what each attack costs, how fast the manager notices, and how long the fleet needs to recover. Existing studies mostly examine one mechanism at a time, such as adversarial obstacles on a cost map~\cite{szvoren}, denial of service on a small fleet~\cite{papa}, or motion termination in multirobot pickup and delivery~\cite{gong}. In the literature search we ran, we found no study that combines several attack classes, a congested warehouse layout, measured detection and recovery, and safety counters under one protocol. Our contributions are a threat model of six attack scenarios, a defence baseline that makes detection and recovery measurable, a resilience score read next to raw metrics, and 300 paired runs.
+
+\section{Proposed Methodology / Approach}
+We built a seeded, reproducible simulator of an AMR fleet on a sub-region of a MovingAI benchmark warehouse map~\cite{stern}. The manager assigns orders to the nearest idle robot, plans paths by prioritised space-time A*, and plans from a \emph{belief} built from the robots' status messages, not from ground truth. Orders are released in a closed loop, so throughput measures capacity. No message authentication is assumed. Its defences are a heartbeat watchdog, task-mismatch and route monitors, replanning, and a stall detector with rescue by a neighbouring robot.
+
+We inject six attack scenarios (S1--S6), each as a hook that leaves the baseline code unchanged (Fig.~\ref{fig:sys}). S6 kills the motors of selected robots, with random or heuristic (adaptive) victims.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.55\columnwidth]{fig1_col.pdf}
+\caption{System and threat model: scenarios S1--S6 act on the channel, status reports, perception, command path, dispatcher and motors.}\label{fig:sys}
+\end{figure}
+
+\section{Experimental Results and Discussion}
+\textbf{Setup and metrics.} The main batch has 12 variants, 4 to 20 robots and 5 seeds (300 paired runs). Each 1,500-tick run has a 150-tick attack on half of the fleet and is paired with a no-attack run of the same fleet size and seed. We report \emph{throughput retained} (orders completed under attack over the paired baseline), \emph{detection time}, \emph{recovery time} (until trailing throughput is at least 80\% of baseline), safety counters, and a 0--100 resilience score whose weights are our own choices and are tested for sensitivity.
+
+\textbf{Results.} Fig.~\ref{fig:ret} gives throughput retained for every variant (mean $\pm$ 95\% CI over 25 runs each). All 300 runs had no collisions.
+
+\begin{itemize}
+\item \textbf{Impact.} Motion termination (S6) caused the largest loss: 76.8\% and 78.8\% of baseline throughput retained (adaptive and random victims), against 88.7\% to 98.0\% for the other ten variants.
+\item \textbf{Detection.} Most attacks were detected within 3.3 to 25.9 ticks on average, but 30 of the 275 runs in which detection applies went undetected, all in two variants (a false ``busy'' status and false obstacle stops, 15 of 25 runs each).
+\item \textbf{Recovery.} Only 3 of 300 runs never reached 80\% of baseline, yet 32 of 50 motion-termination runs ended with a frozen robot and completed only 75\% to 80\% of baseline orders in the last 400 ticks.
+\item \textbf{Score.} The score ranks false obstacle stops lowest (65.7) although that variant retains 98.0\% of throughput, so raw metrics must accompany it. An adaptive attacker was not measurably stronger than a random one.
+\end{itemize}
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.46\columnwidth]{paper_retained.pdf}
+\caption{Throughput retained for the 12 variants (mean and 95\% CI over 25 runs; paired no-attack run $=100\%$).}\label{fig:ret}
+\end{figure}
+
+
+\section{Conclusion}
+Stopping the robots' motors cost more than corrupting messages, status or commands, and the two variants that often escape detection mimic ordinary congestion, which points to detectors that use more than timeouts and task checks. The study is limited to one task model and layout, 5 seeds per cell and design choices of our own.
+\section{References}
+\printbibliography[heading=none]
+\end{document}

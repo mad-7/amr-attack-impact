@@ -1,3 +1,0 @@
-# Only needed for figures and the analysis scripts; the simulator itself uses the standard library only.
-matplotlib
-numpy

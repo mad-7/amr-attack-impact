@@ -3,7 +3,6 @@
 How much does a cyberattack cost a warehouse fleet of autonomous mobile robots (AMRs)? This repository holds a seeded,
 reproducible simulator, the experiment results, and the paper draft (AINA-2027, Springer LNCS, 12 pages).
 
-**Status:** research draft, not yet submitted.
 
 ## What is in the study
 
